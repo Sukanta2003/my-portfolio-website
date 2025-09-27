@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sukanta Das - 3D Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --primary-font: 'Poppins', sans-serif;
+            --title-font: 'Orbitron', sans-serif;
+            --fire-orange: #ff4800;
+            --sun-yellow: #ffc400;
+            --glow-color: rgba(255, 72, 0, 0.7);
+            --text-color: #f0f0f0;
+            --bg-color: #000000;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--primary-font);
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            outline: none;
+            z-index: 1;
+        }
+
+        .label {
+            color: var(--text-color);
+            font-family: var(--title-font);
+            font-size: 16px;
+            padding: 5px 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+            text-shadow: 0 0 5px var(--fire-orange);
+            pointer-events: none; /* Allows clicks to go through to the planet */
+        }
+        
+        #info-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 90%;
+            max-width: 800px;
+            max-height: 85vh;
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--fire-orange);
+            border-radius: 15px;
+            box-shadow: 0 0 30px var(--glow-color);
+            padding: 2rem;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease, transform 0.5s ease, visibility 0s 0.5s;
+            z-index: 100;
+            overflow-y: auto;
+            color: var(--text-color);
+        }
+
+        #info-panel.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, -50%) scale(1);
+            transition: opacity 0.5s ease, transform 0.5s ease, visibility 0s 0s;
+        }
+        
+        #close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            font-size: 2rem;
+            cursor: pointer;
+            transition: color 0.3s ease, transform 0.3s ease;
+        }
+
+        #close-btn:hover {
+            color: var(--fire-orange);
+            transform: rotate(90deg);
+        }
+        
+        #info-content h2 {
+            font-family: var(--title-font);
+            color: var(--sun-yellow);
+            text-align: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--fire-orange);
+            padding-bottom: 0.5rem;
+        }
+
+        #info-content h3 {
+            font-family: var(--title-font);
+            color: var(--fire-orange);
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        #info-content p, #info-content li {
+            font-size: 1rem;
+            line-height: 1.8;
+            color: #ccc;
+        }
+
+        #info-content ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        #info-content li {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid var(--fire-orange);
+        }
+
+        .skills-grid, .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .skill-item, .project-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(255, 72, 0, 0.3);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .skill-item:hover, .project-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 15px rgba(255, 72, 0, 0.5);
+        }
+
+        .project-card h3 {
+            color: var(--sun-yellow);
+            margin-bottom: 0.5rem;
+            margin-top: 0;
+        }
+        
+        .social-links {
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+        .social-links a {
+            color: var(--text-color);
+            font-size: 2rem;
+            margin: 0 1rem;
+            transition: color 0.3s, transform 0.3s;
+        }
+        .social-links a:hover {
+            color: var(--fire-orange);
+            transform: scale(1.2);
+        }
+
+        /* Initial loader */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            transition: opacity 0.5s ease;
+        }
+
+        #loader p {
+            font-family: var(--title-font);
+            color: var(--text-color);
+            font-size: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.2);
+            border-top-color: var(--fire-orange);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Mobile specific styles */
+        @media (max-width: 768px) {
+            .label { font-size: 12px; }
+            #info-panel { padding: 1.5rem 1rem; }
+            #info-content h2 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="loader">
+        <div class="spinner"></div>
+        <p>Entering the cosmos...</p>
+    </div>
+
+    <canvas id="bg-canvas"></canvas>
+    
+    <div id="info-panel">
+        <button id="close-btn">&times;</button>
+        <div id="info-content"></div>
+    </div>
+    
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // --- SCENE SETUP ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 30;
+
+        const renderer = new THREE.WebGLRenderer({
+            canvas: document.getElementById('bg-canvas'),
+            antialias: true,
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.minDistance = 5;
+        controls.maxDistance = 100;
+        
+        // --- DATA ---
+        const portfolioData = {
+             "home": {
+                title: "Welcome to My Universe",
+                content: `<p style="text-align:center; font-size: 1.2rem;">Hello, I'm <strong>Sukanta Das</strong>, a passionate technologist and developer charting a course through the vast cosmos of code.<br>Navigate my universe by clicking on the planets to learn more about my journey.</p>`
+            },
+            "education": {
+                title: "Educational Qualifications",
+                content: `
+                    <ul>
+                        <li><strong>M.Tech in Data Engineering</strong><br>National Institute of Electronics and Information Technology (NIELIT), Agartala (Pursuing)</li>
+                        <li><strong>B.Tech in Computer Science & Engineering</strong><br>Tripura Institute of Technology, Agartala (2021 - 2025)</li>
+                        <li><strong>Higher Secondary (Science)</strong><br>Baikhora H.S School (2021)</li>
+                         <li><strong>Secondary School Certificate</strong><br>Charakbai H.S School (2019)</li>
+                    </ul>
+                `
+            },
+            "skills": {
+                title: "Technical Skills",
+                content: `
+                    <h3>Languages</h3>
+                    <p>Java, Python, C/C++</p>
+                    <h3>Web Technologies</h3>
+                    <p>HTML, CSS, JavaScript, JQuery, JSP, Servlet</p>
+                    <h3>Database Management</h3>
+                    <p>MySQL, MS-SQL Server</p>
+                    <h3>Miscellaneous Tools</h3>
+                    <p>Kali Linux, Cyber Security Awareness, PowerPoint, MS Excel, MS Word, Git</p>
+                    <h3>Soft Skills</h3>
+                    <p>Teaching, Communication, Problem-Solving, Analytical Thinking, Leadership, Team Collaboration</p>
+                `
+            },
+            "projects": {
+                title: "Projects",
+                content: `
+                    <div class="projects-grid">
+                        <div class="project-card">
+                            <h3>Phishing Domain Detection</h3>
+                            <p>Built an ML model using XGBoost to detect phishing websites, integrated with a FastAPI backend and React frontend for real-time detection.</p>
+                        </div>
+                        <div class="project-card">
+                            <h3>Ransomware Simulator</h3>
+                            <p>Designed and built a simulator on a VM that encrypts a test file and displays a ransom message, for cybersecurity research purposes.</p>
+                        </div>
+                        <div class="project-card">
+                            <h3>Khata Book App</h3>
+                            <p>Developed a user-friendly application to simplify financial tracking, transaction recording, and report generation for small businesses.</p>
+                        </div>
+                    </div>
+                `
+            },
+            "certifications": {
+                 title: "Courses & Certifications",
+                content: `
+                    <ul>
+                        <li><strong>Introduction to Cybersecurity</strong> - Cisco Networking Academy</li>
+                        <li><strong>Certified Ethical Hacker (Professional Certificate)</strong> - European Open University</li>
+                        <li><strong>SQL Injection Attacks (1-hour Training)</strong> - EC-Council</li>
+                        <li><strong>Network Basics (1-hour Training)</strong> - Cybrary</li>
+                    </ul>
+                `
+            },
+            "achievements": {
+                title: "Responsibilities & Achievements",
+                content: `
+                    <ul>
+                        <li>Secured 319th rank (out of 4600+) in Tripura Board of Joint Entrance Examination (TBJEE) 2021.</li>
+                        <li>Successfully cracked JEE Main in 2021.</li>
+                        <li>Member of AICTE-IDEA Lab at Tripura Institute of Technology (2023-2025).</li>
+                        <li>Member of FOSS CLUB TIT.</li>
+                        <li>Mentored 45+ newly admitted B.Tech students during the AICTE Student Induction Program (2023).</li>
+                        <li>Served as an IT Teacher at AIMSAS, guiding students in both practical and theoretical concepts.</li>
+                    </ul>
+                `
+            },
+            "hobbies": {
+                title: "Hobbies & Interests",
+                content: `<p>Beyond the world of technology, I am passionate about writing and contributing to the community through social work, such as blood donation.</p>`
+            },
+            "contact": {
+                title: "Get In Touch",
+                content: `
+                    <p style="text-align:center;">I'm always open to discussing new projects, creative ideas, or opportunities. Feel free to reach out!</p>
+                    <p style="text-align:center; font-size:1.1rem; margin-top:1rem;">
+                        <strong><i class="fas fa-envelope"></i> Email:</strong> sukantaofficial54@gmail.com<br>
+                        <strong><i class="fas fa-phone"></i> Phone:</strong> +91 6909467654
+                    </p>
+                    <div class="social-links">
+                        <a href="https://linkedin.com/in/skdas2007" target="_blank" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
+                        <a href="#" target="_blank" title="GitHub"><i class="fab fa-github"></i></a>
+                        <a href="#" target="_blank" title="Twitter"><i class="fab fa-twitter"></i></a>
+                    </div>
+                `
+            }
+        };
+
+        // --- CREATING THE UNIVERSE ---
+        
+        // Starry background
+        const starVertices = [];
+        for (let i = 0; i < 10000; i++) {
+            const x = (Math.random() - 0.5) * 2000;
+            const y = (Math.random() - 0.5) * 2000;
+            const z = (Math.random() - 0.5) * 2000;
+            starVertices.push(x, y, z);
+        }
+        const starGeometry = new THREE.BufferGeometry();
+        starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+        const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1 });
+        const stars = new THREE.Points(starGeometry, starMaterial);
+        scene.add(stars);
+
+        // Sun
+        const sunGeometry = new THREE.SphereGeometry(4, 32, 32);
+        const sunMaterial = new THREE.MeshBasicMaterial({ color: 0xffc400, map: createSunTexture() });
+        const sun = new THREE.Mesh(sunGeometry, sunMaterial);
+        sun.name = "home";
+        scene.add(sun);
+        
+        const pointLight = new THREE.PointLight(0xffffff, 2.5, 500);
+        sun.add(pointLight);
+
+        function createSunTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const context = canvas.getContext('2d');
+            const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+            gradient.addColorStop(0, 'rgba(255, 204, 0, 1)');
+            gradient.addColorStop(0.5, 'rgba(255, 72, 0, 1)');
+            gradient.addColorStop(1, 'rgba(200, 0, 0, 0)');
+            context.fillStyle = gradient;
+            context.fillRect(0, 0, 128, 128);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // Planets
+        const planetsData = [
+            { name: "education", color: 0x887022, size: 1.2, distance: 12, speed: 0.005 },
+            { name: "skills", color: 0x45b7d1, size: 1.5, distance: 18, speed: 0.004 },
+            { name: "projects", color: 0xfa7c05, size: 1.4, distance: 25, speed: 0.0035 },
+            { name: "certifications", color: 0xff6b6b, size: 1.1, distance: 32, speed: 0.003 },
+            { name: "achievements", color: 0x9e8aff, size: 1.3, distance: 39, speed: 0.0025 },
+            { name: "hobbies", color: 0xf7d794, size: 0.9, distance: 46, speed: 0.002 },
+            { name: "contact", color: 0x54a0ff, size: 1.1, distance: 53, speed: 0.0015 },
+        ];
+        
+        const planets = [];
+
+        planetsData.forEach(pData => {
+            const planetGroup = new THREE.Group();
+            
+            const geometry = new THREE.SphereGeometry(pData.size, 32, 32);
+            const material = new THREE.MeshStandardMaterial({ color: pData.color, roughness: 0.8 });
+            const planet = new THREE.Mesh(geometry, material);
+            planet.name = pData.name;
+            planet.position.x = pData.distance;
+            
+            planetGroup.add(planet);
+            
+            // Orbit path
+            const orbitCurve = new THREE.EllipseCurve(0, 0, pData.distance, pData.distance, 0, 2 * Math.PI, false, 0);
+            const orbitPoints = orbitCurve.getPoints(100);
+            const orbitGeometry = new THREE.BufferGeometry().setFromPoints(orbitPoints);
+            const orbitMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2 });
+            const orbit = new THREE.Line(orbitGeometry, orbitMaterial);
+            orbit.rotation.x = Math.PI / 2;
+            scene.add(orbit);
+            
+            // Label
+            const labelDiv = document.createElement('div');
+            labelDiv.className = 'label';
+            labelDiv.textContent = pData.name.charAt(0).toUpperCase() + pData.name.slice(1);
+            const planetLabel = new CSS2DObject(labelDiv);
+            planetLabel.position.set(0, pData.size + 1, 0);
+            planet.add(planetLabel);
+
+            planets.push({ group: planetGroup, planet: planet, speed: pData.speed, distance: pData.distance });
+            scene.add(planetGroup);
+        });
+
+        // --- INTERACTIVITY ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        
+        function onMouseClick(event) {
+            // Check if click is on the info panel or its children
+            if (event.target.closest('#info-panel')) return;
+
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children, true);
+
+            if (intersects.length > 0) {
+                const clickedObject = intersects[0].object;
+                if (planets.some(p => p.planet === clickedObject) || clickedObject === sun) {
+                    focusOnObject(clickedObject);
+                    showInfoPanel(clickedObject.name);
+                }
+            }
+        }
+        window.addEventListener('click', onMouseClick, false);
+        
+        const infoPanel = document.getElementById('info-panel');
+        const infoContent = document.getElementById('info-content');
+        const closeBtn = document.getElementById('close-btn');
+
+        function showInfoPanel(objectName) {
+            const data = portfolioData[objectName];
+            if (data) {
+                infoContent.innerHTML = `<h2>${data.title}</h2>${data.content}`;
+                infoPanel.scrollTop = 0; // Scroll to top on new content
+                infoPanel.classList.add('visible');
+            }
+        }
+
+        function hideInfoPanel() {
+            infoPanel.classList.remove('visible');
+            focusOnObject(sun, 40); // Return focus to the sun
+        }
+        closeBtn.addEventListener('click', hideInfoPanel);
+
+        // --- ANIMATION & RENDERING ---
+        let clock = new THREE.Clock();
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            sun.rotation.y += 0.001;
+            
+            planets.forEach(p => {
+                p.group.rotation.y += p.speed;
+                p.planet.rotation.y += 0.005;
+            });
+            
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+
+        // --- HELPERS ---
+        function focusOnObject(targetObject, distance = 15) {
+            const targetPosition = new THREE.Vector3();
+            targetObject.getWorldPosition(targetPosition);
+            
+            const startPosition = camera.position.clone();
+            const endPosition = targetPosition.clone().add(new THREE.Vector3(0, 5, distance));
+
+            const startTarget = controls.target.clone();
+
+            let t = 0;
+            function move() {
+                t = Math.min(1, t + 0.02); // Use a fixed increment for consistent speed
+                const easedT = 1 - Math.pow(1 - t, 3); // Ease out cubic
+
+                camera.position.lerpVectors(startPosition, endPosition, easedT);
+                controls.target.lerpVectors(startTarget, targetPosition, easedT);
+
+                if (t < 1) {
+                    requestAnimationFrame(move);
+                } else {
+                     controls.target.copy(targetPosition);
+                }
+            }
+            move();
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        window.addEventListener('resize', onWindowResize);
+        
+        // --- INITIALIZE ---
+        window.onload = () => {
+             document.getElementById('loader').style.opacity = '0';
+             setTimeout(() => {
+                 document.getElementById('loader').style.display = 'none';
+             }, 500);
+            animate();
+            // Show the "Home" panel on load
+            setTimeout(() => showInfoPanel("home"), 1000);
+        };
+
+    </script>
+</body>
+</html>
+
